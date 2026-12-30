@@ -146,3 +146,14 @@ def test_place_unlocatable_friendly_error(app: Application) -> None:
         assert "盒子旁边" in result.message  # 提示「物体+方位」合法表述
     finally:
         app.teardown()
+
+
+def test_scene_four_cubes(app: Application) -> None:
+    """4 色方块扩容：新方块可作抓取目标，且可作相对放置参照物."""
+    app.setup()
+    try:
+        result = app.run_command("把原木方块放到绿色方块旁边")
+        assert result.success, result.message
+        assert result.source == "habit"
+    finally:
+        app.teardown()

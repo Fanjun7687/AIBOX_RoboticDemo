@@ -88,7 +88,7 @@ uv run python -m aibox_roboticdemo.main detect
 ⚠ **场景 B 当前会 fail-closed（设计内行为，非故障）**：`--detector rfdetr_seg`
 加载的是 COCO 预训练权重，不认识「红色方块」，会在检测步报
 「未检测到目标: 红色方块」后安全退出。B 场景现在能验证的是「真检测模型正确接入
-链路」。检测真正生效需先按 `docs/微调指南_RFDETR自训练3类.md` 微调：
+链路」。检测真正生效需先按 `docs/微调指南_RFDETR自训练.md` 微调：
 
 ```powershell
 uv run --no-project --with "rfdetr[train,onnx]" python scripts/train_rfdetr.py --dataset datasets/blocks_seg
@@ -187,7 +187,7 @@ PyTorch 索引并做成可选依赖组（`uv sync --extra vlm-gpu` 按需安装�
 
 - 检测器切换已命令行化：`verify_vlm_e2e.py --detector rfdetr_seg`（默认 mock）。
   当前为 COCO 预训练权重时该场景 fail-closed（见 §二）；按
-  `docs/微调指南_RFDETR自训练3类.md` 微调后即为「VLM + 检测双真」链路
+  `docs/微调指南_RFDETR自训练.md` 微调后即为「VLM + 检测双真」链路
   （届时 VLMSceneBridge 可直接删除——真实照片不需要场景渲染）
 - VLM 服务为进程常驻（GPU 版显存 ~6.3GB / CPU 版内存 ~9GB），不用时结束进程：
   `Get-NetTCPConnection -LocalPort 8000 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }`

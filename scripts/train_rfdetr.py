@@ -1,18 +1,20 @@
-"""RF-DETR-Seg 微调脚本：自采数据训练 3 类（红色方块/蓝色方块/盒子）+ 导出归位.
+"""RF-DETR-Seg 微调脚本：自采数据微调（4~5 类色块）+ 导出归位.
 
 用法（项目根目录；uv 一次性隔离环境，含训练依赖，不污染项目 venv）：
+    uv run python scripts/prepare_dataset.py --dataset datasets/blocks_seg   # 先规范化
     uv run --no-project --with "rfdetr[train,onnx]" python scripts/train_rfdetr.py ^
         --dataset datasets/blocks_seg
 
 流程：
-1. 校验数据集（COCO 格式 + 类别 ID 顺序 ↔ InferenceConfig.labels 对齐自检）
+0. 数据集规范化（scripts/prepare_dataset.py：清幽灵类 + 重排规范类别顺序，训练前必跑）
+1. 校验数据集（COCO 格式 + 类别 ID 顺序 ↔ PROJECT_LABELS 对齐自检）
 2. RFDETRSegNano() 加载 COCO 预训练权重（已缓存在 ~\\.roboflow\\models，免下载）
 3. model.train(...) 微调（train() 返回时已自动加载最优权重，官方契约）
 4. model.export(...) 导出 ONNX -> 归位 models/rfdetr_seg_nano.onnx（旧文件备份为 .bak）
-5. 打印输出布局（微调后 labels 应为 [1,Q,4] = 3 类 + 1 背景槽）
+5. 打印输出布局（微调后 labels 应为 [1,Q,类数+1]；第一轮 4 类 → 5）
 
 显存参考：Nano@312 微调 8GB 显存足够（batch_size=auto）；CPU 训练不现实（仅调试用）。
-完整流程与数据集制作规范见 docs/微调指南_RFDETR自训练3类.md。
+完整流程与数据集制作规范见 docs/微调指南_RFDETR自训练.md。
 """
 
 from __future__ import annotations
@@ -27,8 +29,13 @@ ROOT = Path(__file__).resolve().parent.parent
 MODEL_DIR = ROOT / "models"
 TARGET = MODEL_DIR / "rfdetr_seg_nano.onnx"
 
-# 与 src/aibox_roboticdemo/config/settings.py InferenceConfig.labels 保持一致
-PROJECT_LABELS = ["红色方块", "蓝色方块", "盒子"]
+# Roboflow 数据集类别名（ASCII——Roboflow 不接受中文类名，2026-12-29 实测）
+# 顺序 = 项目规范顺序（prepare_dataset.py 保证），与 settings.py 中文标签按位置一一对应：
+#   red_cube=红色方块  blue_cube=蓝色方块  green_cube=绿色方块  wood_cube=原木方块  box=盒子
+# 注：第一轮数据集无盒子（4 类）→ PROJECT_LABELS 临时去掉「box」行；
+#     settings.py 的 labels 保持 5 类不动（按 ID 位置映射，第 5 槽不被 4 类模型预测）。
+#     盒子到位后恢复 5 类（见微调指南 §2.4）
+PROJECT_LABELS = ["red_cube", "blue_cube", "green_cube", "wood_cube"]
 
 
 def check_dataset(dataset_dir: Path) -> None:
@@ -61,7 +68,7 @@ def check_dataset(dataset_dir: Path) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="RF-DETR-Seg 3 类微调 + ONNX 导出")
+    parser = argparse.ArgumentParser(description="RF-DETR-Seg 自定义类微调 + ONNX 导出")
     parser.add_argument("--dataset", required=True, help="数据集目录（含 train/_annotations.coco.json）")
     parser.add_argument("--epochs", type=int, default=50)
     parser.add_argument("--batch-size", default=None,
@@ -100,7 +107,8 @@ def main() -> None:
     # 官方契约：train() 返回前已把 checkpoint_best_total 权重载入模型对象
     # → 直接 export 即为最优权重，无需手动 load checkpoint
 
-    print("\n[2/3] 导出 ONNX（微调后 3 类 + 1 背景槽，labels 末维应为 4）...")
+    print(f"\n[2/3] 导出 ONNX（微调后 {len(PROJECT_LABELS)} 类 + 1 背景槽，"
+          f"labels 末维应为 {len(PROJECT_LABELS) + 1}）...")
     out_dir = MODEL_DIR / "_export"
     shutil.rmtree(out_dir, ignore_errors=True)
     out_dir.mkdir(parents=True)
@@ -145,7 +153,7 @@ def print_layout(path: Path) -> None:
     print("  1. 核对 config/settings.py 的 labels 顺序与数据集一致（见上方自检输出）")
     print("  2. background_class_id 保持 -1（微调模型最后一槽为背景，已是默认值）")
     print("  3. 验证: uv run python scripts/check_model.py --background -1")
-    print("  4. 效果: uv run aibox-demo detect（模拟帧应检出 3 类）")
+    print("  4. 效果: uv run aibox-demo detect（模拟帧应检出全部自定义类）")
 
 
 if __name__ == "__main__":

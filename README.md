@@ -4,7 +4,7 @@ AIBOX 机器人演示项目：**VLM + Harness 智能体**——用户以**语音
 
 - 硬件：MediaTek Genio Pro 5100（53T NPU）+ 原粒 CCS-1 加速卡（主线不依赖，见 `docs/可行性评估_VLM智能体.md`）
 - 系统：Ubuntu ｜ Python 3.12 + uv ｜ Qwen3-VL-2B（VLM）+ Fun-ASR-Nano（语音）+ RF-DETR-Seg（检测）/ YOLO 备选
-- 当前状态：**开发机上语音指令全链路已真实跑通**——交互 REPL 的文字输入与麦克风语音均已人工验证（ASR + VLM 规划/复核为真模型，检测待微调走 mock）；全链路模拟可跑（无需任何硬件），真机接入点已预留
+- 当前状态：**全链路真模型跑通**——ASR 语音（真麦克风已验证）+ VLM 规划/复核 + **RF-DETR 检测（第一轮微调完成：4 色方块，罗技过渡域，真机实测 4/4 检出 0.94+，segm mAP 0.90）**；真机接入点已预留（FAKRA 到货后二轮补采重训）
 
 ## 项目结构（src 布局）
 
@@ -144,9 +144,9 @@ uv run python scripts/verify_asr_e2e.py --asr funasr --audio tests/fixtures/asr_
 |---|------|------|----------|---------|------|
 | 1 | **Qwen3-VL-2B** | VLM：LLM 结构化规划 + 抓取复核（一个模型、两个调用点） | `models/qwen3vl-2b/` 4.0GB | 独立服务 :8000，GPU bf16（6.3GB 显存，文档 §2.1） | ✅ 已接入业务链路 |
 | 2 | **Fun-ASR-Nano-2512** | ASR：语音指令转写（麦克风 → 文本） | `models/fun-asr-nano-2512/` 2.0GB | 独立服务 :8001，CPU（转写 2.6s/句，文档 §7.5） | ✅ 已接入业务链路 |
-| 3 | **RF-DETR-Seg Nano** | 检测：实例分割定位（掩码质心 + PCA 抓取朝向） | `models/rfdetr_seg_nano.onnx` 127MB | 业务进程内直接加载（ONNX，无服务） | ⚠️ 未微调，业务暂走 mock 检测 |
+| 3 | **RF-DETR-Seg Nano** | 检测：实例分割定位（掩码质心 + PCA 抓取朝向） | `models/rfdetr_seg_nano.onnx` 132.9MB（✅ 第一轮微调版：4 类色块，segm mAP 0.90；COCO 版备份 `.bak`） | 业务进程内直接加载（ONNX，无服务） | ✅ 真机实测 4/4 检出（`scripts/detect_probe.py`） |
 
-当前链路真实度：**语音 ✅ → 规划 ✅ → 复核 ✅ → 检测 ⚠️ mock**（RF-DETR 微调后即全真）。
+当前链路真实度：**语音 ✅ → 规划 ✅ → 复核 ✅ → 检测 ✅**（检测模型为第一轮微调版，真机探针 4/4 检出；业务链路真实画面待 FAKRA 接入——v4l2 分支已就绪；USB 后端为演示向可选项，已评估暂缓）。
 
 ## 设计要点
 
@@ -173,8 +173,10 @@ uv run python scripts/verify_asr_e2e.py --asr funasr --audio tests/fixtures/asr_
 - `docs/可行性评估_VLM智能体.md` —— 完整需求可行性评估（v1.3，含风险表/路线/术语解释）
 - `docs/代码落地记录.md` —— 架构落地与演进记录（v0.2.0 初版滚动更新：结构/验证/真机接入点/v0.3.x 时间线）
 - `docs/双模型推理方案_RFDETR与YOLO.md` —— RF-DETR-Seg 评估与落地（v0.3.0，默认后端切换/导出指引/NPU 实测路线）
-- `docs/微调指南_RFDETR自训练3类.md` —— 自采数据微调红色方块/蓝色方块/盒子（采集规范/标注/训练/验证全流程）
+- `docs/微调指南_RFDETR自训练.md` —— 自采数据微调 5 类：红/蓝/绿/原木方块 + 盒子（第一轮暂无盒子按 4 类训练，见指南 §2.4；采集规范/标注/训练/验证全流程）
+- `docs/概念解析_训练域与推理域.md` —— 「训练域=推理域」方法论：域的定义/漂移机制/本项目实测证据（COCO 0.069 vs 罗技域 4/4 检出）/FAKRA 二轮依据/速查清单
 - `docs/VLM接入验证_Qwen3-VL-2B本地.md` —— 真实 Qwen3-VL-2B 接入验证（本地服务/规划与复核实测/真机路线）
 - `docs/摄像头接入_FAKRA_GMSL.md` —— Eye-in-Hand 相机（FAKRA/GMSL，MAX96717 串行器）：V4L2 配置/bring-up 检查单/故障排查
 - `docs/机械臂通讯改造评估_TCP-IP.md` —— 机械臂串口→TCP/IP 改造评估（三家候选对比/改动面/技术要点，结论：架构零重构）
 - `docs/ASR接入评估_FunASR语音指令.md` —— 语音指令 ASR 接入（Fun-ASR-Nano-2512）：评估+实施记录（**真麦克风 voice 交互已人工验证**，CPU 转写 2.6s/句；§九 麦克风排查表）
+- `docs/AIBOX_方案评估.md` —— 整体方案评估（开发思路/硬件需求清单/模型模块/运行逻辑/风险与建议；附代码现状核对，基准提交 `1d9bf0d`）

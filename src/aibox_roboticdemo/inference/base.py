@@ -63,6 +63,8 @@ class MockBackend(InferenceBackend):
     FIXED_DETECTIONS: list[tuple[str, float, float, float, float]] = [
         ("红色方块", 0.55, 0.45, 0.10, 0.14),
         ("蓝色方块", 0.35, 0.62, 0.09, 0.13),
+        ("绿色方块", 0.30, 0.30, 0.09, 0.13),
+        ("原木方块", 0.48, 0.62, 0.09, 0.13),
         ("盒子", 0.75, 0.35, 0.18, 0.16),
     ]
 

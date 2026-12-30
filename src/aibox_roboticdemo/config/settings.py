@@ -110,7 +110,7 @@ class InferenceConfig:
 
     backend: str = "rfdetr_seg"
     model_path: str = "models/rfdetr_seg_nano.onnx"
-    labels: list[str] = field(default_factory=lambda: ["红色方块", "蓝色方块", "盒子"])
+    labels: list[str] = field(default_factory=lambda: ["红色方块", "蓝色方块", "绿色方块", "原木方块", "盒子"])
     input_size: int = 312  # RF-DETR-Seg Nano 官方分辨率 312x312（Small=384/Medium=432）
     conf_threshold: float = 0.25
     mask_threshold: float = 0.5  # 掩码二值化阈值（仅分割后端使用）

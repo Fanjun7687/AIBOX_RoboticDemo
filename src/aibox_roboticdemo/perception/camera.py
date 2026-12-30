@@ -129,8 +129,10 @@ class Camera:
         h, w = self.config.height, self.config.width
         frame = np.full((h, w, 3), 60, dtype=np.uint8)
         frame[:, :, 0] = np.linspace(40, 120, w, dtype=np.uint8)[None, :]
-        # 三个色块位置与 MockBackend.FIXED_DETECTIONS 对应（蓝色通道 BGR）
+        # 五个色块位置与 MockBackend.FIXED_DETECTIONS 对应（BGR）
         frame[int(0.38 * h):int(0.52 * h), int(0.50 * w):int(0.60 * w)] = (40, 40, 220)   # 红色方块
         frame[int(0.555 * h):int(0.685 * h), int(0.305 * w):int(0.395 * w)] = (220, 80, 40)  # 蓝色方块
+        frame[int(0.235 * h):int(0.365 * h), int(0.255 * w):int(0.345 * w)] = (60, 220, 60)  # 绿色方块
+        frame[int(0.555 * h):int(0.685 * h), int(0.435 * w):int(0.525 * w)] = (90, 150, 200)  # 原木方块
         frame[int(0.27 * h):int(0.43 * h), int(0.66 * w):int(0.84 * w)] = (40, 160, 40)  # 盒子
         return frame
